@@ -28,6 +28,7 @@ from MDAnalysisTests.datafiles import (
 )
 
 from numpy.testing import assert_allclose
+import pytest
 
 
 class TestCRDParser(ParserBase):
@@ -57,3 +58,10 @@ class TestCRDParser(ParserBase):
         u = mda.Universe(filename)
         expected = ["N", "H", "H", "H", "C", "H", "C"]
         assert (u.atoms.types[:7] == expected).all()
+
+    def test_malformed_atom_line(self, tmp_path):
+        bad_crd = tmp_path / "bad.crd"
+        bad_crd.write_text("* title\n         1\nbad line\n")
+        with pytest.raises(ValueError, match="Check CRD format at line 3"):
+            with self.parser(str(bad_crd)) as p:
+                p.parse()
